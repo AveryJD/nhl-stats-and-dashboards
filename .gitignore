@@ -1,0 +1,8 @@
+/venv
+*.pyc
+.DS_Store
+*.egg-info
+
+/data
+/instance
+*.db
