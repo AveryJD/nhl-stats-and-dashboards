@@ -231,7 +231,7 @@ COLUMN_LABELS = {
     'rebound_shots': 'Reb S', 'rush_goals': 'Rush GF', 'rebound_goals': 'Reb GF', 'gax': 'GAx', 'ld_xg_against': 'LD xGA', 'md_xg_against': 'MD xGA', 'hd_xg_against': 'HD xGA',
     'rebound_xg_against': 'Reb xGA', 'rebound_goals_against': 'Reb GA', 'rush_xg_against': 'Rush xGA', 'rush_goals_against': 'Rush GA',
     'blocks': 'Blk', 'hits': 'Ht', 'faceoff_wins': 'FOW', 'faceoff_losses': 'FOL', 'hits_taken': 'Ht Tk',
-    'giveaways': 'Give', 'takeaways': 'Take', 'penalties_drawn': 'Pen', 'penalties_taken': 'Pen Tk', 'pim': 'PIM',
+    'giveaways': 'Give', 'takeaways': 'Take', 'penalties_taken': 'Pen', 'penalties_drawn': 'Pen D', 'pim': 'PIM',
     'sv_pct': 'SV%', 'gsax': 'GSAx', 'xg_against': 'xGA', 'shots_against': 'SA', 'saves': 'SV',
     'goals_against': 'GA', 'w': 'W', 'rw': 'RW', 'otw': 'OTW', 'sow': 'SOW', 'l': 'L', 'ol': 'OTL', 'sol': 'SOL', 'otl': 'OTL/SOL', 'all_l': 'AL', 'pts': 'PTS', 'pts_pct': 'P%', 'win_pct': 'W%', 'so': 'SO',
     'hd_sv_pct': 'HDSV%', 'md_sv_pct': 'MDSV%', 'ld_sv_pct': 'LDSV%',
@@ -881,7 +881,7 @@ GOALIE_COLUMNS = {name: name for name in ['shots_against', 'goals_against', 'xg_
 
 TEAM_COLUMNS = {**ON_ICE_COLUMNS, **ZONE_START_COLUMNS, 'sogf': 'sf', 'soga': 'sa',
                 **{name: name for name in ['hits', 'hits_taken', 'giveaways', 'takeaways', 'pim', 'faceoff_wins', 'faceoff_losses', 'rush_attempts',
-                                           'rebounds_created', 'blocks', 'penalties_drawn', 'penalties_taken', 'rebound_attempts_against',
+                                           'rebounds_created', 'blocks', 'penalties_taken', 'penalties_drawn', 'rebound_attempts_against',
                                            'rush_attempts_against', 'rush_goals', 'rebound_goals', 'rush_goals_against', 'rebound_goals_against']}}
 
 GAME_COLUMNS = {
@@ -912,7 +912,7 @@ FOR_AGAINST_PAIRS = [
 
 # Stats offered for the season-over-season trend and the grouped comparison bars
 TREND_METRICS = ['points', 'goals', 'assists', 'shots', 'sh_pct', 'xg', 'gax', 'cf', 'hds', 'hits', 'blocks',
-                 'giveaways', 'takeaways', 'penalties_drawn', 'penalties_taken', 'toi']
+                 'giveaways', 'takeaways', 'penalties_taken', 'penalties_drawn', 'toi']
 
 TREND_METRICS_BY_TABLE = {
     'skaters': TREND_METRICS,
@@ -967,7 +967,7 @@ TABLE_SPECS = {
         'identity': ['player', 'team', 'position_code'],
         'stats': ['gp', 'toi', 'goals', 'assists', 'assists_primary', 'assists_secondary', 'points', 'primary_points',
                   'ipp', 'shots', 'sh_pct', 'xg', 'gax', 'cf', 'ff', 'lds', 'mds', 'hds', 'rebounds_created', 'rebound_shots', 'rebound_goals', 'rush_attempts', 'rush_goals', 'blocks', 'hits', 'hits_taken', 'giveaways',
-                  'takeaways', 'penalties_drawn', 'penalties_taken', 'pim', 'faceoff_wins', 'faceoff_losses', 'fo_pct'],
+                  'takeaways', 'penalties_taken', 'penalties_drawn', 'pim', 'faceoff_wins', 'faceoff_losses', 'fo_pct'],
         'pct_columns': ['ipp', 'sh_pct', 'fo_pct'],
         'lower_is_better': ['hits_taken', 'giveaways', 'penalties_taken', 'pim'],
     },
@@ -1050,7 +1050,7 @@ TABLE_SPECS = {
         'stats': ['gp', 'toi', 'gf', 'ga', 'gf_pct', 'xgf', 'xga', 'xgf_pct', 'gax', 'sf', 'sa', 'sf_pct', 'cf', 'ca', 'cf_pct', 'ff', 'fa', 'ff_pct',
                   'ldsf', 'ldsa', 'ldsf_pct', 'ldgf', 'ldga', 'mdsf', 'mdsa', 'mdsf_pct', 'mdgf', 'mdga', 'hdsf', 'hdsa', 'hdsf_pct', 'hdgf', 'hdga',
                   'sh_pct', 'sv_pct', 'pdo', *RUSH_REBOUND_STATS, 'oz_starts', 'nz_starts', 'dz_starts', 'ozs_pct', 'nzs_pct', 'dzs_pct',
-                  'blocks', 'hits', 'hits_taken', 'giveaways', 'takeaways', 'penalties_drawn', 'penalties_taken', 'pim', 'faceoff_wins', 'faceoff_losses', 'fo_pct'],
+                  'blocks', 'hits', 'hits_taken', 'giveaways', 'takeaways', 'penalties_taken', 'penalties_drawn', 'pim', 'faceoff_wins', 'faceoff_losses', 'fo_pct'],
         'pct_columns': ['cf_pct', 'ff_pct', 'sf_pct', 'gf_pct', 'xgf_pct', 'hdsf_pct', 'mdsf_pct', 'ldsf_pct', 'sh_pct',
                         'sv_pct', 'pdo', 'fo_pct', 'ozs_pct', 'nzs_pct', 'dzs_pct'],
         'lower_is_better': ['hits_taken', 'ca', 'fa', 'sa', 'ga', 'xga', 'hdsa', 'hdga', 'mdsa', 'mdga', 'ldsa', 'ldga', 'giveaways', 'pim',
@@ -1060,7 +1060,7 @@ TABLE_SPECS = {
 
 # Forward lines, defense pairs and special teams units show the same on-ice stats as a single player (in the same order),
 # under a 'line' name column, then the team's other events while they were on the ice together
-LINE_EVENT_STATS = ['blocks', 'hits', 'hits_taken', 'giveaways', 'takeaways', 'penalties_drawn', 'penalties_taken',
+LINE_EVENT_STATS = ['blocks', 'hits', 'hits_taken', 'giveaways', 'takeaways', 'penalties_taken', 'penalties_drawn',
                     'pim', 'faceoff_wins', 'faceoff_losses', 'fo_pct']
 _ON_ICE_STATS = TABLE_SPECS['skaters_on_ice']['stats']
 TABLE_SPECS['lines'] = {
