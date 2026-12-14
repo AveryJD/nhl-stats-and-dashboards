@@ -231,7 +231,7 @@ COLUMN_LABELS = {
     'rebound_shots': 'Reb S', 'rush_goals': 'Rush GF', 'rebound_goals': 'Reb GF', 'gax': 'GAx', 'ld_xg_against': 'LD xGA', 'md_xg_against': 'MD xGA', 'hd_xg_against': 'HD xGA',
     'rebound_xg_against': 'Reb xGA', 'rebound_goals_against': 'Reb GA', 'rush_xg_against': 'Rush xGA', 'rush_goals_against': 'Rush GA',
     'blocks': 'Blk', 'hits': 'Ht', 'faceoff_wins': 'FOW', 'faceoff_losses': 'FOL', 'hits_taken': 'Ht Tk',
-    'giveaways': 'Give', 'takeaways': 'Take', 'penalties_taken': 'Pen', 'penalties_drawn': 'Pen D', 'pim': 'PIM',
+    'giveaways': 'Give', 'takeaways': 'Take', 'penalties_taken': 'Pen', 'penalties_drawn': 'Pen D', 'pim': 'PIM', 'pim_drawn': 'PIM D',
     'sv_pct': 'SV%', 'gsax': 'GSAx', 'xg_against': 'xGA', 'shots_against': 'SA', 'saves': 'SV',
     'goals_against': 'GA', 'w': 'W', 'rw': 'RW', 'otw': 'OTW', 'sow': 'SOW', 'l': 'L', 'ol': 'OTL', 'sol': 'SOL', 'otl': 'OTL/SOL', 'all_l': 'AL', 'pts': 'PTS', 'pts_pct': 'P%', 'win_pct': 'W%', 'so': 'SO',
     'hd_sv_pct': 'HDSV%', 'md_sv_pct': 'MDSV%', 'ld_sv_pct': 'LDSV%',
@@ -265,7 +265,7 @@ COLUMN_NAMES = {
     'blocks': 'Shots Blocked', 'faceoff_wins': 'Faceoff Wins', 'faceoff_losses': 'Faceoff Losses',
     'fo_pct': 'Faceoff Win Percentage', 'hits': 'Hits Given', 'hits_taken': 'Hits Taken', 'giveaways': 'Giveaways',
     'takeaways': 'Takeaways', 'penalties_drawn': 'Penalties Drawn', 'penalties_taken': 'Penalties Taken',
-    'pim': 'Penalty Minutes',
+    'pim': 'Penalty Minutes', 'pim_drawn': 'Penalty Minutes Drawn',
     # On-ice and team
     'oz_starts': 'Offensive Zone Starts', 'nz_starts': 'Neutral Zone Starts', 'dz_starts': 'Defensive Zone Starts',
     'ozs_pct': 'Offensive Zone Start Percentage', 'nzs_pct': 'Neutral Zone Start Percentage',
@@ -564,6 +564,7 @@ EXPORT_FIELDS = {
         'Penalties Drawn': 'penalties_drawn',
         'Penalties Taken': 'penalties_taken',
         'Penalty Minutes': 'pim',
+        'Penalty Minutes Drawn': 'pim_drawn',
         'Team Order': 'team_order',
         'On-Ice Goals For': 'on_ice_gf',
     },
@@ -729,7 +730,7 @@ EXPORT_FIELDS = {
     # One row per shot attempt, for the shot map (the shooter's attacking frame, the net at x = 89)
     'shots': {
         'Season': 'season', 'Team': 'team', 'Opponent': 'opponent', 'Shooter ID': 'shooter_id', 'Goalie ID': 'goalie_id',
-        'Blocking Player ID': 'blocker_id', 'Result': 'result', 'X': 'x', 'Y': 'y', 'Situation': 'situation', 'Unit': 'unit',
+        'Blocking Player ID': 'blocker_id', 'Result': 'result', 'xG': 'xg', 'X': 'x', 'Y': 'y', 'Situation': 'situation', 'Unit': 'unit',
     },
     # One row per hit, giveaway, takeaway and penalty, for the event map (the doing team's attacking frame, the net at x = 89)
     'events': {
@@ -856,7 +857,7 @@ DANGER_TIERS = ['ld', 'md', 'hd']
 
 SKATER_INDIVIDUAL_COLUMNS = {
     'goals': 'goals', 'assists': 'assists', 'assists_primary': 'assists_primary', 'assists_secondary': 'assists_secondary',
-    'points': 'points', 'shots': 'shots', 'pim': 'pim', 'i_xg': 'xg', 'i_cf': 'cf', 'i_ff': 'ff', 'i_lds': 'lds', 'i_mds': 'mds',
+    'points': 'points', 'shots': 'shots', 'pim': 'pim', 'pim_drawn': 'pim_drawn', 'i_xg': 'xg', 'i_cf': 'cf', 'i_ff': 'ff', 'i_lds': 'lds', 'i_mds': 'mds',
     'i_hds': 'hds', 'rush_attempts': 'rush_attempts', 'rebounds_created': 'rebounds_created', 'blocks': 'blocks',
     'rebound_shots': 'rebound_shots', 'rush_goals': 'rush_goals', 'rebound_goals': 'rebound_goals', 'faceoff_wins': 'faceoff_wins', 'faceoff_losses': 'faceoff_losses', 'hits': 'hits', 'hits_taken': 'hits_taken',
     'giveaways': 'giveaways', 'takeaways': 'takeaways', 'penalties_drawn': 'penalties_drawn', 'penalties_taken': 'penalties_taken',
@@ -967,7 +968,7 @@ TABLE_SPECS = {
         'identity': ['player', 'team', 'position_code'],
         'stats': ['gp', 'toi', 'goals', 'assists', 'assists_primary', 'assists_secondary', 'points', 'primary_points',
                   'ipp', 'shots', 'sh_pct', 'xg', 'gax', 'cf', 'ff', 'lds', 'mds', 'hds', 'rebounds_created', 'rebound_shots', 'rebound_goals', 'rush_attempts', 'rush_goals', 'blocks', 'hits', 'hits_taken', 'giveaways',
-                  'takeaways', 'penalties_taken', 'penalties_drawn', 'pim', 'faceoff_wins', 'faceoff_losses', 'fo_pct'],
+                  'takeaways', 'penalties_taken', 'penalties_drawn', 'pim', 'pim_drawn', 'faceoff_wins', 'faceoff_losses', 'fo_pct'],
         'pct_columns': ['ipp', 'sh_pct', 'fo_pct'],
         'lower_is_better': ['hits_taken', 'giveaways', 'penalties_taken', 'pim'],
     },

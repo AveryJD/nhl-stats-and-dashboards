@@ -1335,6 +1335,8 @@ def get_shot_map(shots: pd.DataFrame, kind: str, entity: str, situation: str = '
     elif kind == 'goalies':
         # Shots faced: the shots on goal and goals (a miss or a block carries the goalie in net, but never reached them)
         rows = shots[(shots['goalie_id'] == int(entity)) & shots['result'].isin(['Goal', 'Shot'])]
+        # The situation is the goalie's own team's, but each shot is tagged with the shooter's, so a goalie's 5v4 (power play) is the shooters' 4v5
+        situation = {'5v4': '4v5', '4v5': '5v4'}.get(situation, situation)
     elif kind == 'teams':
         rows = shots[shots['team' if side == 'for' else 'opponent'] == entity]
     else:
@@ -1353,14 +1355,15 @@ def get_shot_map(shots: pd.DataFrame, kind: str, entity: str, situation: str = '
     # The player on the other end of a shot: the goalie it was on (or, for a miss, the goalie in net), or for a blocked shot the player who blocked it
     packed = []
     rink_x, rink_y = fit_to_rink(rows['x'], rows['y'])
-    for x, y, result, shooter, goalie, blocker, season, sit in zip(
-            rink_x, rink_y, rows['result'], rows['shooter_id'], rows['goalie_id'], rows['blocker_id'], rows['season'], rows['situation']):
+    xgs = rows['xg'] if 'xg' in rows else [None] * len(rows)   # older databases have no xG
+    for x, y, result, shooter, goalie, blocker, season, sit, xg in zip(
+            rink_x, rink_y, rows['result'], rows['shooter_id'], rows['goalie_id'], rows['blocker_id'], rows['season'], rows['situation'], xgs):
         other = blocker if result == 'Block' else goalie
         packed.append([int(round(x)), int(round(y)), result_index[result], int(shooter), 0 if pd.isna(other) else int(other), season_index[season],
-                       situation_index.get(sit, -1)])
+                       situation_index.get(sit, -1), None if xg is None or pd.isna(xg) else round(float(xg), 3)])   # a blocked shot has no xG
     counts = {r: int((rows['result'] == r).sum()) for r in constants.SHOT_RESULTS}
     shot_map = {
-        'columns': ['x', 'y', 'result', 'shooter_id', 'goalie_id', 'season', 'situation'],
+        'columns': ['x', 'y', 'result', 'shooter_id', 'goalie_id', 'season', 'situation', 'xg'],
         'shots': packed, 'seasons': seasons, 'situations': situations, 'results': constants.SHOT_RESULTS,
         'meta': {'kind': kind, 'entity': entity, 'situation': situation, 'side': side, 'line_type': line_type, 'n': len(packed),
                      'counts': counts, 'outside_half': int((rows['x'] < 0).sum())},
