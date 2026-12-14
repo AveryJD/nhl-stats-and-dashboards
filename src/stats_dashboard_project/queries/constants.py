@@ -1074,6 +1074,74 @@ TABLE_SPECS['lines'] = {
 # Minimum games for a season to count when setting a chart axis (a handful of games makes wild rates)
 TREND_RANGE_MIN_GP = {'goalies_record': 5, 'skaters': 10, 'goalies': 5, 'teams': 1, 'skaters_on_ice': 10, 'skaters_war': 10, 'goalies_war': 5}
 
+# ==================================================================================================
+# PENALTY CATEGORIES (the NHL's: minor, major, match, misconduct, plus fighting and bench)
+# ==================================================================================================
+
+# Each category gets four columns (penalties taken and drawn, penalty minutes taken and drawn) named {category}_pen, {category}_pen_drawn,
+# {category}_pim and {category}_pim_drawn, plus one net penalties column. Fighting is a subset of major. A skater never draws a misconduct
+# or a bench penalty; a team can, since it draws the ones its opponent takes, and a line shows its team's.
+PENALTY_CATEGORIES = {'minor': 'Minor', 'major': 'Major', 'match': 'Match', 'misconduct': 'Misconduct', 'fighting': 'Fighting', 'bench': 'Bench'}
+# The short names used in column headers
+PENALTY_CATEGORY_SHORT = {'minor': 'Min', 'major': 'Maj', 'match': 'Match', 'misconduct': 'Mis', 'fighting': 'Fight', 'bench': 'Bench'}
+SKATER_PENALTY_CATEGORIES = ['minor', 'major', 'match', 'misconduct', 'fighting']
+SKATER_PENALTY_CATEGORIES_WITHOUT_DRAWN = ['misconduct']
+
+
+def penalty_stat_names(categories: list, without_drawn: list) -> list:
+    """The column names of net penalties and of every given category's taken/drawn counts and minutes, in display order."""
+    names = ['net_pen']
+    for key in categories:
+        names.append(f'{key}_pen')
+        if key not in without_drawn:
+            names.append(f'{key}_pen_drawn')
+        names.append(f'{key}_pim')
+        if key not in without_drawn:
+            names.append(f'{key}_pim_drawn')
+    return names + ['penalty_shots', 'penalty_shot_goals']
+
+
+def _register_penalty_columns() -> None:
+    """Add the penalty category columns' labels, full names, export fields and table-spec entries."""
+    COLUMN_LABELS['net_pen'] = 'Net Pen'
+    COLUMN_NAMES['net_pen'] = 'Net Penalties'
+    COLUMN_LABELS['penalty_shots'] = 'Pen S'
+    COLUMN_NAMES['penalty_shots'] = 'Penalty Shots'
+    COLUMN_LABELS['penalty_shot_goals'] = 'Pen S G'
+    COLUMN_NAMES['penalty_shot_goals'] = 'Penalty Shot Goals'
+    export = {'Net Penalties': 'net_pen', 'Penalty Shots': 'penalty_shots', 'Penalty Shot Goals': 'penalty_shot_goals'}
+    for key, name in PENALTY_CATEGORIES.items():
+        for column, label, full in (
+                (f'{key}_pen', f'{PENALTY_CATEGORY_SHORT[key]} Pen', f'{name} Penalties Taken'),
+                (f'{key}_pen_drawn', f'{PENALTY_CATEGORY_SHORT[key]} Pen D', f'{name} Penalties Drawn'),
+                (f'{key}_pim', f'{PENALTY_CATEGORY_SHORT[key]} PIM', f'{name} Penalty Minutes'),
+                (f'{key}_pim_drawn', f'{PENALTY_CATEGORY_SHORT[key]} PIM D', f'{name} Penalty Minutes Drawn')):
+            COLUMN_LABELS[column] = label
+            COLUMN_NAMES[column] = full
+            export[full] = column
+    for table in ('skaters_individual', 'teams', 'lines'):
+        EXPORT_FIELDS[table].update(export)
+    EXPORT_FIELDS['teams'].setdefault('Penalty Minutes Drawn', 'pim_drawn')
+    EXPORT_FIELDS['lines'].setdefault('Penalty Minutes Drawn', 'pim_drawn')
+
+    skater = penalty_stat_names(SKATER_PENALTY_CATEGORIES, SKATER_PENALTY_CATEGORIES_WITHOUT_DRAWN)
+    team = penalty_stat_names(list(PENALTY_CATEGORIES), [])
+
+    def insert_after(stats: list, anchor: str, new: list) -> None:
+        position = stats.index(anchor) + 1
+        stats[position:position] = [c for c in new if c not in stats]
+
+    insert_after(TABLE_SPECS['skaters']['stats'], 'pim_drawn', skater)
+    insert_after(TABLE_SPECS['teams']['stats'], 'pim', ['pim_drawn'] + team)
+    insert_after(TABLE_SPECS['lines']['stats'], 'pim', ['pim_drawn'] + team)
+    for table, names in (('skaters', skater), ('teams', team), ('lines', team)):
+        lower = TABLE_SPECS[table]['lower_is_better']
+        lower += [c for c in names if c.endswith(('_pen', '_pim')) and c not in lower]
+
+
+_register_penalty_columns()
+
+
 # ====================================================================================================
 # FORWARD LINES AND DEFENSE PAIRS
 # ====================================================================================================
