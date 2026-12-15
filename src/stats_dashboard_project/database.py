@@ -3,9 +3,9 @@
 # ====================================================================================================
 
 # Imports
-import functools
 import os
 import sqlite3
+import sys
 from contextlib import contextmanager
 
 import pandas as pd
@@ -144,9 +144,24 @@ def import_stats_dashboard_data(csv_folder=None):
             print('Skipping standings: no standings folder in the vendored data')
 
 
+def _share_strings(chunk):
+    """
+    Make every repeated text value in a chunk of rows one shared string, so a big table (a season of shots is 150,000 rows) keeps one copy of
+    'Shot' or 'BOS' instead of one for every row. Missing values stay None.
+
+    :param chunk: A DataFrame of rows read from the database
+    :return: The same DataFrame
+    """
+    for column in chunk.columns:
+        if chunk[column].dtype == object:
+            chunk[column] = [sys.intern(value) if isinstance(value, str) else value for value in chunk[column]]
+    return chunk
+
+
 def _read_season(table, season):
     """
-    One season of a big table (an empty DataFrame if the database has none of it).
+    One season of a big table (an empty DataFrame if the database has none of it). The rows are read in pieces, and the text in them shared,
+    because reading a whole season in one go takes several times the memory of the table itself, which a small server doesn't have.
 
     :param table: The SQLite table to read
     :param season: Season string in 'YYYY-YYYY' format
@@ -154,8 +169,11 @@ def _read_season(table, season):
     """
     with get_stats_dashboard_db() as conn:
         try:
-            season_data = pd.read_sql_query(f'SELECT * FROM {table} WHERE season = ?', conn, params=[season])
-            return season_data
+            pieces = [_share_strings(piece) for piece in
+                      pd.read_sql_query(f'SELECT * FROM {table} WHERE season = ?', conn, params=[season], chunksize=20000)]
+            if not pieces:
+                return pd.read_sql_query(f'SELECT * FROM {table} WHERE season = ?', conn, params=[season])
+            return pd.concat(pieces, ignore_index=True)
         except (sqlite3.OperationalError, pd.errors.DatabaseError):
             empty_season_data = pd.DataFrame()
             return empty_season_data
@@ -177,10 +195,9 @@ def _seasons_of(table):
             return empty_seasons
 
 
-@functools.lru_cache(maxsize=3)
 def read_season_shots(season):
     """
-    One season's shot attempts (one row per shot). Cached for a few seasons at a time.
+    One season's shot attempts (one row per shot). Read from the database every time, nothing is kept between requests.
 
     :param season: Season string in 'YYYY-YYYY' format
     :return: DataFrame with the shots table's fields (empty if there are no shots for the season)
@@ -213,7 +230,6 @@ def shot_seasons():
     return seasons
 
 
-@functools.lru_cache(maxsize=3)
 def read_season_events(season):
     """
     One season's hits, giveaways, takeaways and penalties.
@@ -239,7 +255,6 @@ def read_events(season_start, season_end):
     return events
 
 
-@functools.lru_cache(maxsize=4)
 def read_game_table(season, kind):
     """
     One season's game-by-game table.
@@ -262,7 +277,6 @@ def game_seasons():
     return seasons
 
 
-@functools.lru_cache(maxsize=1)
 def read_player_names():
     """
     Every skater's and goalie's name by Player ID (the name they had in their latest season).
