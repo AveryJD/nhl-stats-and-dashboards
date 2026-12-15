@@ -462,3 +462,36 @@ def read_bio_players(season_start, season_end, kind):
     columns = ['season', 'player_id', 'player', 'team', 'position_code', 'gp', 'toi', 'team_order']
     players = frame[[c for c in columns if c in frame.columns]]
     return players
+
+
+def read_line_player_info(season_start, season_end):
+    """
+    What puts a line's players in order (as on the lineup cards): each skater's listed position, shooting hand, faceoffs per game and ice time
+    per game over a range of seasons (the position is from the latest season in the range).
+
+    :param season_start: First season of the range, in 'YYYY-YYYY' format
+    :param season_end: Last season of the range
+    :return: {player_id: {'position': 'L', 'C', 'R' or 'D', 'hand': 'L', 'R' or None, 'faceoffs': per game, 'toi': per game}}
+    """
+    codes = {'LW': 'L', 'C': 'C', 'RW': 'R', 'D': 'D'}
+    info = {}
+    with get_stats_dashboard_db() as conn:
+        try:
+            rows = conn.execute(
+                "SELECT player_id, season, position_code, gp, toi, faceoff_wins, faceoff_losses FROM skater_individual "
+                "WHERE situation = 'all' AND season >= ? AND season <= ? ORDER BY season", [season_start, season_end]).fetchall()
+            hands = dict(conn.execute('SELECT player_id, shoots_catches FROM skater_bios').fetchall())
+        except sqlite3.OperationalError:
+            return info
+    totals = {}
+    for player_id, season, position, gp, toi, wins, losses in rows:
+        total = totals.setdefault(player_id, {'gp': 0, 'toi': 0, 'faceoffs': 0, 'position': None})
+        total['gp'] += gp or 0
+        total['toi'] += toi or 0
+        total['faceoffs'] += (wins or 0) + (losses or 0)
+        total['position'] = codes.get(position, total['position'])   # rows run oldest first, so the latest season's position is kept
+    for player_id, total in totals.items():
+        games = total['gp'] or 1
+        info[player_id] = {'position': total['position'], 'hand': {'Left': 'L', 'Right': 'R'}.get(hands.get(player_id)),
+                           'faceoffs': total['faceoffs'] / games, 'toi': total['toi'] / games}
+    return info
