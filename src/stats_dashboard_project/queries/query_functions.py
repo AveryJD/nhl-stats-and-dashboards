@@ -955,9 +955,38 @@ def get_team_history(df: pd.DataFrame, team: str, situation: str = '5v5', rate: 
     return team_history
 
 
+def arrange_line(line_type: str, ids: list, info: dict) -> list:
+    """
+    Put a line's players in order the way the lineup cards do. A forward line goes left wing, center, right wing: the center is the player who takes the
+    most faceoffs per game (a listed center first when tied, then the earliest in the line's usual order), and the wings go by their listed position, with
+    the shooting hand only deciding between two of the same. A defense pair is the left shot, then the right shot. A power play or penalty kill unit is in
+    order of ice time per game, highest first.
+
+    :param line_type: 'F', 'D', 'PP' or 'PK'
+    :param ids: The line's player IDs in their usual order
+    :param info: {player_id: {'position', 'hand', 'faceoffs', 'toi'}} from read_line_player_info (players it doesn't have keep their usual order)
+    :return: The player IDs in order
+    """
+    if not info:
+        return list(ids)
+    hand_order = {'L': 0, 'R': 2}
+    slots = ['L', 'C', 'R']
+    get = lambda player_id, key, default=None: (info.get(player_id) or {}).get(key) or default
+    if line_type == 'F' and len(ids) == 3:
+        center = max(enumerate(ids), key=lambda item: (get(item[1], 'faceoffs', 0), get(item[1], 'position') == 'C', -item[0]))[1]
+        wings = sorted((i for i in ids if i != center),
+                       key=lambda i: (slots.index(get(i, 'position')) if get(i, 'position') in slots else 1, hand_order.get(get(i, 'hand'), 1)))
+        return [wings[0], center, wings[1]]
+    if line_type == 'D':
+        return sorted(ids, key=lambda i: hand_order.get(get(i, 'hand'), 1))
+    if line_type in ('PP', 'PK'):
+        return sorted(ids, key=lambda i: -get(i, 'toi', 0))
+    return list(ids)
+
+
 def get_lines_table(df: pd.DataFrame, season: str, team_scope: str = 'all', line_type: str = 'F',
                     situation: str = '5v5', rate: str = 'total', team_meta: pd.DataFrame = None, min_gp: int = 1, *,
-                    season_end: str = None, min_toi: float = 0, aggregate_seasons: bool = True) -> dict:
+                    season_end: str = None, min_toi: float = 0, aggregate_seasons: bool = True, player_info: dict = None) -> dict:
     """
     Return the on-ice stats of forward lines (trios), defense pairs, power play units (five skaters) or penalty kill
     units (four skaters), ready to send as JSON. It is the same block a single player gets in the on-ice table, summed
@@ -1001,8 +1030,15 @@ def get_lines_table(df: pd.DataFrame, season: str, team_scope: str = 'all', line
         rows['line'] = pd.Series(dtype=object)
         rows['player_ids'] = pd.Series(dtype=object)
     else:
-        rows['line'] = rows[players].apply(lambda r: ' / '.join(name for name in r if isinstance(name, str) and name), axis=1)
-        rows['player_ids'] = rows[ids].apply(lambda r: [int(i) for i in r if pd.notna(i) and i], axis=1)
+        # The players in the order the lineup cards use (see arrange_line), joined with a dash
+        lines, id_lists = [], []
+        for name_values, id_values in zip(rows[players].itertuples(index=False), rows[ids].itertuples(index=False)):
+            pairs = {int(i): n for i, n in zip(id_values, name_values) if pd.notna(i) and i and isinstance(n, str) and n}
+            ordered = arrange_line(line_type, list(pairs), player_info)
+            lines.append(' - '.join(pairs[i] for i in ordered))
+            id_lists.append(ordered)
+        rows['line'] = lines
+        rows['player_ids'] = id_lists
 
     meta = {'season': season, 'season_end': season_end, 'team_scope': team_scope, 'line_type': line_type,
             'situation': situation, 'aggregate_seasons': aggregate_seasons}
@@ -1561,7 +1597,7 @@ def get_game_series(games: pd.DataFrame, kind: str, ids: list, situation: str = 
     :param ids: Player IDs (skaters and goalies) or team abbreviations (teams)
     :param situation: 'all', '5v5', '5v4' or '4v5'
     :return: {'fields': [...], 'entities': [{'id', 'team', 'rows': [[...], ...], 'through'}, ...], 'games': the number of games on the axis};
-        'through' is the latest game the entity's team has played while the season is still in progress (the line stops there), else None
+        'through' is the latest game the entity's current team has played while the season is still in progress (the line stops there), else None
     """
     if kind not in constants.GAME_KINDS:
         raise ValueError(f"Invalid kind: {kind!r}")
@@ -1580,7 +1616,8 @@ def get_game_series(games: pd.DataFrame, kind: str, ids: list, situation: str = 
     for entity_id, group in chosen.groupby(key, sort=False):
         packed = [[None if pd.isna(v) else (v if isinstance(v, str) else float(v)) for v in values] for values in group[fields].itertuples(index=False)]
         teams = list(dict.fromkeys(group['team']))
-        through = int(max(team_games.get(team, 0) for team in teams)) if team_games is not None else None
+        # A traded player's line stops at the latest game of the team they are on now, not of a team they left (which may have played more games)
+        through = int(team_games.get(group['team'].iloc[-1], 0)) if team_games is not None else None
         entities.append({'id': str(entity_id), 'team': '/'.join(teams) if kind != 'teams' else str(entity_id), 'rows': packed, 'through': through})
     series = {'fields': fields, 'entities': entities, 'games': axis}
     return series
