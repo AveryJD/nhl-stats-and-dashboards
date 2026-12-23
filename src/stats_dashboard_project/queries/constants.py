@@ -1146,7 +1146,7 @@ _register_penalty_columns()
 # FORWARD LINES AND DEFENSE PAIRS
 # ====================================================================================================
 
-LINE_TYPES = {'F': 'Forward Lines', 'D': 'Defense Pairs', 'PP': 'Power Play Units', 'PK': 'Penalty Kill Units'}
+LINE_TYPES = {'F': '5v5 Forwards', 'D': '5v5 Defensemen', 'PP': '5v4 PP Units', 'PK': '4v5 PK Units'}
 
 # The situation each kind of line is for: forward lines and defense pairs at 5v5, power play units (five skaters) at 5v4 and
 # penalty kill units (four skaters) at 4v5
